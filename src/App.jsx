@@ -52,8 +52,8 @@ export default function App() {
   const [input, setInput] = useState("");
   const [search, setSearch] = useState(null);
   const [player, setPlayer] = useState(null);
-  // A clicked title waits behind the ad gate until the viewer continues.
-  const [gate, setGate] = useState(null);
+  // The player fades out for a moment before the browse page comes back.
+  const [playerClosing, setPlayerClosing] = useState(false);
   const [hero, setHero] = useState({
     status: "loading",
     meta: null,
@@ -192,19 +192,6 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  useEffect(() => {
-    const onKeyDown = (event) => {
-      if (event.key !== "Escape" || !player) return;
-      // Settings is a modal: Escape closes it, it must not also drop the player.
-      if (document.querySelector('[aria-modal="true"]')) return;
-      setPlayer(null);
-      leaveTitle();
-      window.scrollTo(0, 0);
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [player, leaveTitle]);
-
   const autoplayRef = useRef(settings.autoplay);
   useEffect(() => {
     autoplayRef.current = settings.autoplay;
@@ -213,6 +200,7 @@ export default function App() {
   const playNow = useCallback((meta, autoplay = true) => {
     if (!meta) return;
     window.clearTimeout(searchTimer.current);
+    setPlayerClosing(false);
     setRecent(recordHistory(meta));
     setPlayer({ meta, autoplay: Boolean(autoplay) && autoplayRef.current });
     setSearch(null);
@@ -232,11 +220,32 @@ export default function App() {
     [playNow]
   );
 
+  // Back out of a title: the player plays a short fade, then browse returns.
   const closePlayer = useCallback(() => {
-    setPlayer(null);
     leaveTitle();
     window.scrollTo(0, 0);
+    setPlayerClosing(true);
   }, [leaveTitle]);
+
+  useEffect(() => {
+    if (!playerClosing) return undefined;
+    const timer = window.setTimeout(() => {
+      setPlayer(null);
+      setPlayerClosing(false);
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [playerClosing]);
+
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.key !== "Escape" || !player || playerClosing) return;
+      // Settings is a modal: Escape closes it, it must not also drop the player.
+      if (document.querySelector('[aria-modal="true"]')) return;
+      closePlayer();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [player, playerClosing, closePlayer]);
 
   const clearSearch = useCallback(() => {
     window.clearTimeout(searchTimer.current);
@@ -650,6 +659,13 @@ export default function App() {
         onSettings={openSettings}
       />
 
+      {player ? null : (
+        <>
+          <div className="edge-blur edge-blur-top" aria-hidden="true" />
+          <div className="edge-blur edge-blur-bottom" aria-hidden="true" />
+        </>
+      )}
+
       <div className={`app-shell${wideScreen ? " has-side" : ""}${sideCollapsed ? " is-collapsed" : ""}`}>
       {wideScreen ? (
         <SideNav
@@ -685,6 +701,7 @@ export default function App() {
             onPickSource={(id) => updateSetting("source", id)}
             onOpen={openPlayer}
             progressFor={progressFor}
+            closing={playerClosing}
           />
         </Suspense>
       ) : view === "search" || search ? (
@@ -722,7 +739,7 @@ export default function App() {
       ) : (
         <main id="main" className="browse-view view-enter">
           <div className="panel-head">
-            <h1 className="panel-title">
+            <h1 className="panel-title" key={filter}>
               <strong>{filter === "movie" ? "Movies" : filter === "series" ? "Shows" : "Home"}</strong>
             </h1>
             <div className="segmented" role="tablist" aria-label="Show">
@@ -765,7 +782,7 @@ export default function App() {
             saved={saved(hero.meta)}
             onToggleSave={toggleSave}
           />
-          <div className="rows">
+          <div className="rows" key={filter}>
             {filter === "all" ? (
               <TopTen
                 index={0}

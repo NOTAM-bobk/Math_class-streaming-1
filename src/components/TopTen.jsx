@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { catalog } from "../lib/catalog.js";
+import { useShelfScroll } from "../lib/useShelfScroll.js";
 import { ChevronLeft, ChevronRight } from "./Icons.jsx";
 import Tile from "./Tile.jsx";
 
@@ -14,8 +15,6 @@ export default function TopTen({
 }) {
   const [state, setState] = useState({ status: "loading", items: [] });
   const [attempt, setAttempt] = useState(0);
-  const [edges, setEdges] = useState({ left: false, right: false });
-  const shelfRef = useRef(null);
 
   useEffect(() => {
     let alive = true;
@@ -34,32 +33,9 @@ export default function TopTen({
     };
   }, [attempt]);
 
-  const updateEdges = useCallback(() => {
-    const node = shelfRef.current;
-    if (!node) return;
-    setEdges({
-      left: node.scrollLeft > 4,
-      right: node.scrollLeft + node.clientWidth < node.scrollWidth - 4,
-    });
-  }, []);
-
-  useEffect(() => {
-    updateEdges();
-  }, [state.items.length, updateEdges]);
-
-  useEffect(() => {
-    window.addEventListener("resize", updateEdges);
-    return () => window.removeEventListener("resize", updateEdges);
-  }, [updateEdges]);
-
-  const scroll = (direction) => {
-    const node = shelfRef.current;
-    if (!node) return;
-    node.scrollBy({
-      left: direction * Math.max(280, node.clientWidth * 0.85),
-      behavior: "smooth",
-    });
-  };
+  const { shelfRef, edges, dragging, scroll, handlers } = useShelfScroll({
+    count: state.items.length,
+  });
 
   return (
     <section className="row top-ten" style={{ "--i": index }}>
@@ -90,12 +66,12 @@ export default function TopTen({
       </div>
 
       <div
-        className="shelf top-ten-shelf"
+        className={`shelf top-ten-shelf${dragging ? " is-dragging" : ""}`}
         role="group"
         aria-label="Top 10 trending today"
         tabIndex={0}
         ref={shelfRef}
-        onScroll={updateEdges}
+        {...handlers}
       >
         {state.status === "loading"
           ? Array.from({ length: COUNT }, (_, position) => (

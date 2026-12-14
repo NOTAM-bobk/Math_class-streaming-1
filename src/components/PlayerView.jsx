@@ -68,6 +68,7 @@ export default function PlayerView({
   onPickSource,
   saved = false,
   onToggleSave,
+  closing = false,
 }) {
   const remember = settings?.rememberProgress !== false;
   const proxy = settings?.proxyPlayer !== false;
@@ -487,7 +488,9 @@ export default function PlayerView({
     <main
       id="main"
       ref={containerRef}
-      className={`player player-fullscreen${isFullscreen ? " is-fullscreen" : ""}`}
+      className={`player player-fullscreen${isFullscreen ? " is-fullscreen" : ""}${
+        closing ? " is-closing" : ""
+      }`}
     >
       <header className="player-head player-fixed-header">
         <div className="player-header-left">

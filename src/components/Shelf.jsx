@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { catalog } from "../lib/catalog.js";
 import { PAGE_SIZE } from "../lib/constants.js";
 import { yearOf } from "../lib/format.js";
+import { useShelfScroll } from "../lib/useShelfScroll.js";
 import { ChevronLeft, ChevronRight } from "./Icons.jsx";
 import Tile from "./Tile.jsx";
 
@@ -38,9 +39,7 @@ export default function Shelf({
   const [count, setCount] = useState(PAGE_SIZE);
   const [attempt, setAttempt] = useState(0);
   const [isVisible, setIsVisible] = useState(() => !def || index < 2);
-  const shelfRef = useRef(null);
   const rowRef = useRef(null);
-  const [edges, setEdges] = useState({ left: false, right: false });
 
   // Load only when approaching the viewport for shelves further down the page
   useEffect(() => {
@@ -106,31 +105,12 @@ export default function Shelf({
     setCount((value) => value + PAGE_SIZE);
   }, []);
 
-  const updateEdges = useCallback(() => {
-    const node = shelfRef.current;
-    if (!node) return;
-    const right = node.scrollLeft + node.clientWidth < node.scrollWidth - 4;
-    setEdges({ left: node.scrollLeft > 4, right });
-    if (!right && hasMoreRef.current) loadMore();
-  }, [loadMore]);
-
-  useEffect(() => {
-    updateEdges();
-  }, [list.length, updateEdges]);
-
-  useEffect(() => {
-    window.addEventListener("resize", updateEdges);
-    return () => window.removeEventListener("resize", updateEdges);
-  }, [updateEdges]);
-
-  const scroll = (direction) => {
-    const node = shelfRef.current;
-    if (!node) return;
-    node.scrollBy({
-      left: direction * Math.max(260, node.clientWidth * 0.85),
-      behavior: "smooth",
-    });
-  };
+  const { shelfRef, edges, dragging, scroll, handlers } = useShelfScroll({
+    count: list.length,
+    onEnd: () => {
+      if (hasMoreRef.current) loadMore();
+    },
+  });
 
   const retry = () => {
     if (def) {
@@ -177,12 +157,12 @@ export default function Shelf({
       </div>
 
       <div
-        className="shelf"
+        className={`shelf${dragging ? " is-dragging" : ""}`}
         role="group"
         aria-label={title}
         tabIndex={0}
         ref={shelfRef}
-        onScroll={updateEdges}
+        {...handlers}
       >
         {currentStatus === "loading" ? <Skeletons /> : null}
 

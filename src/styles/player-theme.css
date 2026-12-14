@@ -454,6 +454,29 @@
 
 /* ---------- Motion -------------------------------------------------------- */
 
+/* Opening a title fades the player in; going back fades it out, then the
+   browse page returns with its own rise. */
+.player-fullscreen {
+  animation: playerIn 200ms var(--ease) both;
+}
+.player-fullscreen.is-closing {
+  animation: playerOut 190ms ease both;
+  pointer-events: none;
+}
+@keyframes playerIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes playerOut {
+  to {
+    opacity: 0;
+  }
+}
+
 @keyframes playerChromeIn {
   from {
     opacity: 0;
@@ -503,6 +526,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .player-fullscreen,
+  .player-fullscreen.is-closing,
   .player-fullscreen .player-fixed-header,
   .player-fullscreen .player-stage,
   .player-fullscreen .player-source-hint,

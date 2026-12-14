@@ -1681,53 +1681,176 @@ body {
 .site-btn.is-current {
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55);
 }
+/* The apps menu: one panel per logo, anchored to the bar, with a fixed head
+   and a scrolling body so every mirror fits on a phone. */
 .site-menu {
   position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  z-index: 80;
-  width: 224px;
-  padding: 6px;
+  top: calc(100% + 8px);
+  left: 12px;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  width: 304px;
+  max-width: calc(100vw - 24px);
+  max-height: min(66vh, 430px);
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 12px;
-  background: #1d1d1d;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 14px;
+  background: #1a1a1c;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  animation: siteMenuIn 180ms var(--ease) both;
+}
+.site-menu-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  background: #202023;
+}
+.site-menu-head img {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
 .site-menu-title {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
   margin: 0;
-  padding: 2px 10px 4px;
-  color: #71717a;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
+}
+.site-menu-title strong {
+  overflow: hidden;
+  color: #f4f4f5;
+  font-size: 12.5px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.site-menu-title small {
+  overflow: hidden;
+  color: #8d8a85;
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.site-menu-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  height: 29px;
+  margin-left: auto;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #f4f4f5;
+  color: #111;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 140ms ease, transform 120ms ease;
+}
+.site-menu-open:hover {
+  background: #fff;
+}
+.site-menu-open:active {
+  transform: scale(0.96);
+}
+.site-menu-open svg {
+  width: 13px;
+  height: 13px;
+}
+.site-menu-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 29px;
+  height: 29px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #b9b6b0;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, transform 120ms ease;
+}
+.site-menu-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+.site-menu-close:active {
+  transform: scale(0.94);
+}
+.site-menu-close svg {
+  width: 14px;
+  height: 14px;
+}
+.site-menu-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #3a3a40 transparent;
+}
+.site-menu-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.site-menu-scroll::-webkit-scrollbar-thumb {
+  background: #3a3a40;
+  border-radius: 999px;
+}
+.site-menu-group + .site-menu-group {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.site-menu-label {
+  margin: 0;
+  padding: 5px 9px 4px;
+  color: #7f7c77;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
 }
-.site-menu a {
+.site-menu-link {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 6px 10px;
-  border-radius: 8px;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
   color: #e4e4e7;
-  font-size: 12px;
+  font-size: 12.5px;
   text-decoration: none;
+  animation: siteMenuRow 220ms var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 22ms);
   transition: background 120ms ease, color 120ms ease;
 }
-.site-menu a:hover {
+.site-menu-link:hover,
+.site-menu-link:focus-visible {
   background: rgba(255, 255, 255, 0.08);
   color: #fff;
 }
-.site-menu a span {
+.site-menu-link.is-current {
+  color: #fde68a;
+}
+.site-menu-link span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.site-menu a small {
+.site-menu-link small {
   flex-shrink: 0;
-  color: #71717a;
-  font-size: 11px;
+  color: #7f7c77;
+  font-size: 10.5px;
 }
 @media (max-width: 899px) {
   .topbar-sites {
@@ -1736,6 +1859,16 @@ body {
   .site-btn {
     width: 28px;
     height: 28px;
+  }
+}
+@media (max-width: 720px) {
+  /* Phones: the panel spans the bar so every label has room. */
+  .site-menu {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-width: none;
+    max-height: min(64vh, 400px);
   }
 }
 @media (max-width: 380px) {
@@ -1775,6 +1908,39 @@ body {
   .icon-btn {
     width: 38px;
     height: 38px;
+  }
+}
+
+/* ---------- Apps menu motion ------------------------------------------------ */
+
+@keyframes siteMenuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes siteMenuRow {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.site-btn.is-open {
+  transform: translateY(-1px);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.42);
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-menu,
+  .site-menu-link {
+    animation: none !important;
   }
 }
 

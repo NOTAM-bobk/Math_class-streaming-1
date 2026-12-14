@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { XIcon } from "./Icons.jsx";
+import { ExternalLinkIcon, XIcon } from "./Icons.jsx";
 import {
   BookmarkLineIcon,
   SearchLineIcon,
@@ -12,6 +12,25 @@ import { useIsWideScreen } from "../lib/useIsWideScreen.js";
 
 // The top bar, same as the games site: the network's sites as round logo
 // buttons on the left, search in the middle, actions and panic on the right.
+// Every logo opens the same apps menu, so a mirror is always one tap away.
+
+const GAMES_LINKS = [
+  {
+    label: "games.mathclass.uk",
+    href: "https://games.mathclass.uk",
+    note: "Games site",
+  },
+  {
+    label: "poly2.benlaunches.icu",
+    href: "https://poly2.benlaunches.icu",
+    note: "Games mirror",
+  },
+  {
+    label: "games.base31.org",
+    href: "https://games.base31.org",
+    note: "Games mirror",
+  },
+];
 
 // Same list and order as the games site's header.
 const NETWORK_SITES = [
@@ -20,11 +39,7 @@ const NETWORK_SITES = [
     label: "Unblocked games",
     href: "https://games.mathclass.uk",
     logo: "/images/network/games.svg",
-    menu: [
-      { label: "games.mathclass.uk", href: "https://games.mathclass.uk" },
-      { label: "poly2.benlaunches.icu", href: "https://poly2.benlaunches.icu" },
-      { label: "games.base31.org", href: "https://games.base31.org" },
-    ],
+    menu: GAMES_LINKS,
   },
   {
     id: "movies",
@@ -37,7 +52,12 @@ const NETWORK_SITES = [
       { label: "videos.mathclass.uk", href: "https://videos.mathclass.uk" },
     ],
   },
-  { id: "chat", label: "Chat", href: "https://chat.mathclass.uk", logo: "/images/network/chat.svg" },
+  {
+    id: "chat",
+    label: "Chat",
+    href: "https://chat.mathclass.uk",
+    logo: "/images/network/chat.svg",
+  },
   {
     id: "proxy",
     label: "Web proxy",
@@ -49,79 +69,92 @@ const NETWORK_SITES = [
       { label: "browse.mathclass.uk", href: "https://browse.mathclass.uk", note: "v1 proxy" },
     ],
   },
-  { id: "chatgpt", label: "ChatGPT", href: "https://chatgpt.benlaunches.icu", logo: "/images/network/chatgpt.svg" },
+  {
+    id: "chatgpt",
+    label: "ChatGPT",
+    href: "https://chatgpt.benlaunches.icu",
+    logo: "/images/network/chatgpt.svg",
+  },
 ];
 
-// One circle in the row. A site with mirrors opens its list on click; a
-// single-address site is a plain link.
-function NetworkSiteButton({ site }) {
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef(null);
-  const buttonRef = useRef(null);
+const hostOf = (href) => String(href || "").replace(/^https?:\/\//, "").replace(/\/+$/, "");
 
-  useEffect(() => {
-    if (!open) return undefined;
-    const onPointerDown = (event) => {
-      if (rootRef.current && !rootRef.current.contains(event.target)) setOpen(false);
-    };
-    const onKeyDown = (event) => {
-      if (event.key !== "Escape") return;
-      setOpen(false);
-      buttonRef.current?.focus();
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
-
-  const logo = <img src={site.logo} alt="" aria-hidden="true" draggable={false} />;
-
-  if (!site.menu) {
-    return (
-      <a className="site-btn" href={site.href} target="_blank" rel="noreferrer" aria-label={site.label} title={site.label}>
-        {logo}
-      </a>
-    );
+// The clicked app first, then the games mirrors, then the rest of the network.
+function sectionsFor(site) {
+  const sections = [];
+  if (site.menu?.length) {
+    sections.push({ title: "This app", items: site.menu });
   }
+  if (site.id !== "games") {
+    sections.push({ title: "Mathclass games", items: GAMES_LINKS });
+  }
+  sections.push({
+    title: "Network apps",
+    items: NETWORK_SITES.filter((item) => item.id !== site.id).map((item) => ({
+      label: item.label,
+      href: item.href,
+      note: hostOf(item.href),
+    })),
+  });
+  return sections;
+}
 
+function AppsMenu({ site, onClose }) {
+  const sections = sectionsFor(site);
   return (
-    <div className="site-wrap" ref={rootRef}>
-      <button
-        ref={buttonRef}
-        type="button"
-        className={`site-btn${site.current ? " is-current" : ""}`}
-        onClick={() => setOpen((value) => !value)}
-        aria-label={`${site.label} sites`}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        title={`${site.label} sites`}
-      >
-        {logo}
-      </button>
-      {open ? (
-        <div className="site-menu" role="menu" aria-label={`${site.label} sites`}>
-          <p className="site-menu-title">{site.label}</p>
-          {site.menu.map((item) => (
-            <a
-              key={item.href}
-              role="menuitem"
-              href={item.href}
-              target="_blank"
-              rel="noreferrer"
-              onClick={() => setOpen(false)}
-            >
-              <span>{item.label}</span>
-              {item.note ? <small>{item.note}</small> : null}
-            </a>
-          ))}
-        </div>
-      ) : null}
+    <div className="site-menu" role="menu" aria-label="Mathclass apps">
+      <div className="site-menu-head">
+        <img src={site.logo} alt="" aria-hidden="true" />
+        <p className="site-menu-title">
+          <strong>{site.label}</strong>
+          <small>{hostOf(site.href)}</small>
+        </p>
+        <a
+          className="site-menu-open"
+          href={site.href}
+          target="_blank"
+          rel="noreferrer"
+          onClick={onClose}
+        >
+          Open
+          <ExternalLinkIcon />
+        </a>
+        <button
+          type="button"
+          className="site-menu-close"
+          aria-label="Close apps menu"
+          onClick={onClose}
+        >
+          <XIcon />
+        </button>
+      </div>
+
+      <div className="site-menu-scroll">
+        {sections.map((section) => (
+          <div className="site-menu-group" role="group" aria-label={section.title} key={section.title}>
+            <p className="site-menu-label">{section.title}</p>
+            {section.items.map((item, index) => (
+              <a
+                key={`${section.title}-${item.href}`}
+                role="menuitem"
+                className={`site-menu-link${item.href === site.href ? " is-current" : ""}`}
+                href={item.href}
+                target="_blank"
+                rel="noreferrer"
+                style={{ "--i": index }}
+                onClick={onClose}
+              >
+                <span>{item.label}</span>
+                {item.note ? <small>{item.note}</small> : null}
+              </a>
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
+
 export default function TopBar({
   query,
   inputRef,
@@ -142,6 +175,35 @@ export default function TopBar({
   // away behind the search icon.
   const inlineSearch = useIsWideScreen("(min-width: 720px)");
 
+  const [openId, setOpenId] = useState(null);
+  const sitesRef = useRef(null);
+  const openSite = NETWORK_SITES.find((site) => site.id === openId) || null;
+
+  useEffect(() => {
+    if (!openSite) return undefined;
+    const onPointerDown = (event) => {
+      if (sitesRef.current && !sitesRef.current.contains(event.target)) {
+        setOpenId(null);
+      }
+    };
+    const onKeyDown = (event) => {
+      if (event.key !== "Escape") return;
+      setOpenId((value) => {
+        if (!value) return value;
+        sitesRef.current
+          ?.querySelector(`.site-btn[data-site="${value}"]`)
+          ?.focus();
+        return null;
+      });
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [openSite]);
+
   const handleKeyDown = (event) => {
     if (event.key !== "Escape") return;
     event.preventDefault();
@@ -154,10 +216,25 @@ export default function TopBar({
 
   return (
     <header className="topbar solid-panel">
-      <nav className="topbar-sites" aria-label="math_class:network">
+      <nav className="topbar-sites" aria-label="math_class:network" ref={sitesRef}>
         {NETWORK_SITES.map((site) => (
-          <NetworkSiteButton key={site.id} site={site} />
+          <button
+            key={site.id}
+            type="button"
+            data-site={site.id}
+            className={`site-btn${site.current ? " is-current" : ""}${
+              openId === site.id ? " is-open" : ""
+            }`}
+            onClick={() => setOpenId((value) => (value === site.id ? null : site.id))}
+            aria-label={`${site.label} — open apps menu`}
+            aria-haspopup="menu"
+            aria-expanded={openId === site.id}
+            title={`${site.label} — apps`}
+          >
+            <img src={site.logo} alt="" aria-hidden="true" draggable={false} />
+          </button>
         ))}
+        {openSite ? <AppsMenu site={openSite} onClose={() => setOpenId(null)} /> : null}
       </nav>
 
       {inlineSearch ? (

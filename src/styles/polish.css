@@ -544,6 +544,99 @@ video {
   }
 }
 
+/* Blurred page edges ------------------------------------------------------ */
+
+/* A soft frosted band at the top and bottom edge: content passes under a
+   blur instead of being cut off by a hard line. Player screens stay clear. */
+.edge-blur {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 55;
+  height: clamp(40px, 6vh, 62px);
+  pointer-events: none;
+  backdrop-filter: blur(10px) saturate(130%);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
+}
+.edge-blur-top {
+  top: 0;
+  background: linear-gradient(to bottom, rgba(8, 8, 10, 0.7), rgba(8, 8, 10, 0));
+  -webkit-mask-image: linear-gradient(to bottom, #000 12%, rgba(0, 0, 0, 0.65) 52%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 12%, rgba(0, 0, 0, 0.65) 52%, transparent 100%);
+}
+.edge-blur-bottom {
+  bottom: 0;
+  background: linear-gradient(to top, rgba(8, 8, 10, 0.7), rgba(8, 8, 10, 0));
+  -webkit-mask-image: linear-gradient(to top, #000 12%, rgba(0, 0, 0, 0.65) 52%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 12%, rgba(0, 0, 0, 0.65) 52%, transparent 100%);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .edge-blur {
+    display: none;
+  }
+}
+@media (max-width: 899px) {
+  .edge-blur-bottom {
+    height: 84px;
+  }
+}
+
+/* Tab switches ------------------------------------------------------------ */
+
+/* The new active tab settles into place while the one before it lets go. */
+.segmented button.is-active,
+.side-item.is-active,
+.mobile-tab.is-active,
+.chip.is-active {
+  animation: tabPick 260ms var(--ease);
+}
+@keyframes tabPick {
+  0% {
+    transform: scale(0.94);
+  }
+  55% {
+    transform: scale(1.015);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* The page title follows the tab it names. */
+.panel-title {
+  animation: tabTitleIn 260ms var(--ease) both;
+}
+@keyframes tabTitleIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Rows scrolled sideways -------------------------------------------------- */
+
+/* A mouse can drag a strip, like a trackpad already can. */
+@media (hover: hover) and (pointer: fine) {
+  .shelf {
+    cursor: grab;
+  }
+  .shelf.is-dragging {
+    cursor: grabbing;
+  }
+}
+.shelf.is-dragging {
+  scroll-behavior: auto;
+  scroll-snap-type: none;
+  user-select: none;
+}
+.shelf.is-dragging .tile {
+  pointer-events: none;
+}
+
 /* Motion preferences ----------------------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
@@ -561,7 +654,12 @@ video {
   .billboard,
   .billboard-body,
   .billboard-media img,
-  .view-enter {
+  .view-enter,
+  .panel-title,
+  .segmented button.is-active,
+  .side-item.is-active,
+  .mobile-tab.is-active,
+  .chip.is-active {
     animation: none !important;
   }
 }

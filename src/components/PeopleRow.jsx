@@ -1,39 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from "react";
 import { initials } from "../lib/format.js";
+import { useShelfScroll } from "../lib/useShelfScroll.js";
 import { ChevronLeft, ChevronRight } from "./Icons.jsx";
 
 // A scrollable strip of actor cards. People have no playable title, so these
 // cards are informational: portrait, name and what the person is known for.
 export default function PeopleRow({ title, note, people = [], index = 0 }) {
-  const shelfRef = useRef(null);
-  const [edges, setEdges] = useState({ left: false, right: false });
-
-  const updateEdges = useCallback(() => {
-    const node = shelfRef.current;
-    if (!node) return;
-    setEdges({
-      left: node.scrollLeft > 4,
-      right: node.scrollLeft + node.clientWidth < node.scrollWidth - 4,
-    });
-  }, []);
-
-  useEffect(() => {
-    updateEdges();
-  }, [people.length, updateEdges]);
-
-  useEffect(() => {
-    window.addEventListener("resize", updateEdges);
-    return () => window.removeEventListener("resize", updateEdges);
-  }, [updateEdges]);
-
-  const scroll = (direction) => {
-    const node = shelfRef.current;
-    if (!node) return;
-    node.scrollBy({
-      left: direction * Math.max(240, node.clientWidth * 0.8),
-      behavior: "smooth",
-    });
-  };
+  const { shelfRef, edges, dragging, scroll, handlers } = useShelfScroll({
+    count: people.length,
+  });
 
   if (!people.length) return null;
 
@@ -67,12 +41,12 @@ export default function PeopleRow({ title, note, people = [], index = 0 }) {
       </div>
 
       <div
-        className="shelf person-shelf"
+        className={`shelf person-shelf${dragging ? " is-dragging" : ""}`}
         role="list"
         aria-label={title}
         tabIndex={0}
         ref={shelfRef}
-        onScroll={updateEdges}
+        {...handlers}
       >
         {people.map((person) => (
           <article className="person-card" role="listitem" key={person.id}>
